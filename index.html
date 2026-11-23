@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rampenisse-streker</title>
+<meta name="description" content="Sjekkliste med rampenisse-streker: kryss av, merk favoritter og legg til egne.">
+<meta name="theme-color" content="#b3261e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rampenisse">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%85%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#fbf6ee; --card:#ffffff; --ink:#2b2220; --muted:#7a6c66; --line:#eadfd2;
+  --red:#b3261e; --green:#2e7d4f; --green-bg:#e4f3e9; --gray-bg:#efeae4; --accent:#b3261e;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg); color:var(--ink); line-height:1.35;
+  padding:0 0 calc(40px + env(safe-area-inset-bottom));
+}
+header{
+  position:sticky; top:0; z-index:10; background:var(--red); color:#fff;
+  padding:calc(12px + env(safe-area-inset-top)) 16px 12px;
+  box-shadow:0 2px 8px rgba(0,0,0,.15);
+}
+header h1{margin:0;font-size:20px;font-weight:700}
+.progress-row{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px}
+.bar{flex:1;height:8px;background:rgba(255,255,255,.3);border-radius:99px;overflow:hidden}
+.bar>i{display:block;height:100%;width:0;background:#fff;border-radius:99px;transition:width .3s}
+.filters{display:flex;gap:6px;margin-top:10px}
+.filters button{
+  flex:1;min-height:36px;border:0;border-radius:99px;font:inherit;font-size:12px;padding:0 4px;white-space:nowrap;font-weight:600;
+  background:rgba(255,255,255,.18);color:#fff;
+}
+.filters button[aria-pressed="true"]{background:#fff;color:var(--red)}
+main{padding:12px;max-width:640px;margin:0 auto}
+.cat{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden}
+.cat-head{
+  width:100%;display:flex;align-items:center;gap:10px;padding:14px;min-height:56px;
+  background:none;border:0;font:inherit;color:inherit;text-align:left;
+}
+.cat-head .emoji{font-size:22px}
+.cat-head .name{flex:1;font-weight:700;font-size:16px}
+.cat-head .count{font-size:13px;color:var(--muted)}
+.cat-head .chev{color:var(--muted);transition:transform .2s}
+.cat.collapsed .chev{transform:rotate(-90deg)}
+.cat.collapsed .cat-body{display:none}
+.item{
+  display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-top:1px solid var(--line);
+}
+.star{width:36px;height:42px;border:0;background:none;font-size:24px;line-height:1;color:#cdbfb3;padding:0;flex-shrink:0;margin-left:-6px}
+.star.on{color:#e0a100}
+.item .text{flex:1;font-size:15px;min-width:0;overflow-wrap:anywhere}
+.item.done .text{text-decoration:line-through;color:var(--green)}
+.item.na .text{text-decoration:line-through;color:var(--muted)}
+.item.done{background:var(--green-bg)}
+.item.na{background:var(--gray-bg)}
+.item .custom-tag{font-size:10px;background:#fde8c8;color:#8a5200;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.acts{display:flex;gap:4px;flex-shrink:0}
+.acts button{
+  width:40px;height:42px;border-radius:12px;border:1.5px solid var(--line);background:#fff;
+  font-size:18px;display:grid;place-items:center;color:var(--muted);padding:0;
+}
+.acts button.on-done{background:var(--green);border-color:var(--green);color:#fff}
+.acts button.on-na{background:#7a6c66;border-color:#7a6c66;color:#fff}
+.acts .del{color:var(--red)}
+.add{display:flex;gap:8px;padding:10px 14px 14px;border-top:1px solid var(--line)}
+.add input{
+  flex:1;min-width:0;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;
+  font:inherit;font-size:16px;background:#fff;color:var(--ink);
+}
+.add button{
+  min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--red);color:#fff;font:inherit;font-weight:600;
+}
+.empty{padding:14px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+footer{text-align:center;padding:8px 12px}
+footer button{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline;min-height:44px}
+#toast{
+  position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:616px;margin:0 auto;
+  background:#2b2220;color:#fff;border-radius:12px;padding:12px 14px;display:none;align-items:center;gap:12px;z-index:20;
+}
+#toast.show{display:flex}
+#toast span{flex:1;font-size:14px}
+#toast button{background:none;border:0;color:#ffb4ab;font:inherit;font-weight:700;min-height:36px;padding:0 6px}
+#confirm{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;padding:20px;z-index:30}
+#confirm.show{display:flex}
+#confirm .box{background:#fff;border-radius:16px;padding:20px;max-width:340px;width:100%}
+#confirm p{margin:0 0 16px}
+#confirm .row{display:flex;gap:8px;justify-content:flex-end}
+#confirm button{min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font:inherit;font-weight:600}
+#confirm button.danger{background:var(--red);border-color:var(--red);color:#fff}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎅 Rampenisse-streker</h1>
+  <div class="progress-row"><div class="bar"><i id="barFill"></i></div><span id="progText"></span></div>
+  <div class="filters" id="filters">
+    <button data-f="all" aria-pressed="true">Alle</button>
+    <button data-f="fav" aria-pressed="false">★ Favoritter</button>
+    <button data-f="open" aria-pressed="false">Gjenstår</button>
+    <button data-f="done" aria-pressed="false">Gjort</button>
+    <button data-f="na" aria-pressed="false">Uaktuell</button>
+  </div>
+</header>
+<main id="app"></main>
+<footer><button id="resetBtn">Nullstill alt til startlisten</button></footer>
+<div id="toast"><span id="toastMsg"></span><button id="toastUndo">Angre</button></div>
+<div id="confirm"><div class="box"><p>Dette sletter egne punkter og nullstiller all avkrysning. Er du sikker?</p><div class="row"><button id="cNo">Avbryt</button><button id="cYes" class="danger">Nullstill</button></div></div></div>
+
+<script>
+const SEED = [
+ ["🥛","Mat- og kjøkkenramp",[
+  "Bytt ut melken med sjokolademelk.","Sett små øyne på alle fruktene.","Bygg et tårn av doruller rundt kjøleskapet.",
+  "Lag \"snøengler\" i mel på kjøkkenbenken.","Skriv «God morgen!» med rosiner på bordet.","Pakk inn matboksen i aluminiumsfolie.",
+  "Sett alle koppene opp ned.","Gi bananene små ansikter og navn.","Bygg en marshmallow- eller pepperkakeby.",
+  "Lag et tog av yoghurtbegre gjennom hele kjøkkenet.","Farg melk eller vann svakt grønt med konditorfarge.",
+  "Sett sugerør i alle drikkeglass i skapet.","La rampenissen «bade» i en bolle med mini-marshmallows.",
+  "Heng plastskjeer i juletreet som om nissen har pyntet.","Lag en «snøstorm» av popcorn på kjøkkenbordet."]],
+ ["🧸","Leketøy på avveie",[
+  "Alle bamser sitter klare til frokost rundt bordet.","Legofigurene har tatt over vinduskarmen.","Dukker har pyjamasparty i stuen.",
+  "Alle kosedyr ser på TV.","Bilene står parkert pent i skoene til barna.","Lekedyrene har dannet parade gjennom huset.",
+  "Dinosaurene har «fanget» rampenissen i et nett av hyssing.","Barbier eller actionfigurer spiller kort.",
+  "Lekefigurer har bygget en borg av puter.","Alle lekene peker i samme retning mot et mystisk spor."]],
+ ["🪥","Bad-og-morgen-ramp",[
+  "Tegn morsomme ansikter på speilet med whiteboardtusj.","Sett små nisselapper på tannbørstene.","Toalettpapiret er blitt til en snømann.",
+  "Lag et lite fotspor-spor av mel inn på badet.","Rampenissen har laget et «spa» med vaskekluter til lekene.",
+  "Alle tannbørstene står i rekke som soldater.","Lim på løsøye på tannkremtuben."]],
+ ["👟","Sko og klær",[
+  "Alle sko står på rekke som et tog.","Fyll ett par sko med bomull som «snø».","Bytt plass på alle skoene i gangen.",
+  "Heng sokker som girlander gjennom stuen.","Knyt sammen noen få sokkepar i en lang lenke.",
+  "Kle rampenissen i en barnesokk som sovepose.","Sett votter på familiens bilderammer."]],
+ ["📚","Bok- og skolehyss",[
+  "Favorittbøkene bygger et lite juletre på gulvet.","Alle blyantene står pent på rekke.","Rampenissen har skrevet en morsom gåte.",
+  "Legg inn små oppmuntringslapper i matboksene.","Bøkene ligger åpne som om de leser hverandre.",
+  "Fargeblyanter har laget «regnbueorden» i hele huset."]],
+ ["🎄","Juleramp",[
+  "Rampenissen har pyntet et helt tilfeldig objekt som juletre (f.eks. støvsugeren).","Små papirlenker henger mellom møbler.",
+  "Nissen har satt små nisseluer på familiebilder.","Juletreet er pyntet med undertøy eller sokker.",
+  "Julekuler er samlet i en «hemmelig klubb» på gulvet.","Rampenissen har laget en ønskeliste til seg selv.",
+  "En liten gave ligger fremme med et morsomt oppdrag."]],
+ ["🔎","Spor og mysterier",[
+  "Fotspor av mel leder til et merkelig sted.","En skattjakt med 3–4 ledetråder.","Et brev der nissen nekter for gårsdagens ramp.",
+  "Et kart over huset med et kryss på et hemmelig sted.","Nissen har etterlatt en halvspist klementin.",
+  "Små spor av glitrende «nissenissestøv».","Et bilde av rampenissen som visstnok ble tatt, men der bare lua synes.",
+  "En «etterlyst»-plakat av familiens katt eller hund."]],
+ ["😂","Ekstra morsomme favoritter",[
+  "Sett løsøye på ALT i kjøleskapet.","Lag et edderkoppnett av garn i en døråpning.","Stabl plastkopper foran soveromsdøren.",
+  "Bytt ut familiebilder med tegninger barna har laget.","La nissen «kjøre» en lekebil full av godteri.",
+  "Sett post-it-lapper på absolutt alt i ett rom.","Frys inn en liten nisselapp i en isbit.","Lag en bowlingbane av doruller.",
+  "La rampenissen sitte og spille brettspill mot bamser.","La nissen skrive: «I natt prøvde jeg å være snill. Det var kjedelig.»"]],
+ ["💛","Varmt og hyggelig",[
+  "Nissen har lagt et lite «god natt»-brev på hver pute, med noe fint han la merke til hos hver av dere.",
+  "Et teppe og en bamse er lagt over sofaen som en liten «kinoplass», med en popcornskål på bordet.",
+  "Nissen har tent (batteri)lys eller lyslenke på et uventet sted, for eksempel i vinduet eller over spisebordet.",
+  "Det ligger en liten «dagens utfordring» på kjøkkenbordet, for eksempel «Gi tre klemmer før klokka ni».",
+  "Nissen har laget kakao-stasjon med krus, marshmallows og en lapp: «Varm deg, dere har fortjent det».",
+  "Alle skoene i gangen har fått en liten godbit eller en nisselapp.",
+  "Nissen har lagt en julesang-spilleliste klar og skrevet «Start dagen med denne» på en lapp ved høyttaleren."]],
+ ["🤪","Rampete og finurlig",[
+  "Nissen har snudd alle bildene i huset opp ned.",
+  "Hele familien har fått nye navn på dørskiltene eller postkassen, for eksempel «Rampenissens hotell».",
+  "Nissen har pakket inn en helt vanlig gjenstand som gave, for eksempel en skje eller en klesklype.",
+  "Hver stol rundt matbordet har en lapp med en nisseskjult tittel, som «Sjefen for pepperkaker».",
+  "Nissen har laget en «blåse-test»: bomullsdotter ligger på bordet, og lappen sier «Klarer du å blåse en over kanten?».",
+  "Et hjemmelaget «Fare!»-skilt henger på en harmløs ting, som kjøleskapet eller en skål med frukt.",
+  "Nissen har gjemt små klistremerker eller nisselapper rundt omkring, og lappen sier «Finn 5 før frokost».",
+  "Alle fjernkontrollene ligger i en bolle med tørkede erter eller kaffebønner.",
+  "Nissen har tegnet et stort «X» med maskeringstape på gulvet, og under ligger en liten overraskelse."]],
+ ["🥞","Mat og småmorsomt",[
+  "Frokosten er servert som «nissefrokost» med brødskiver formet som stjerner eller trær.",
+  "Nissen har skrevet navnene deres med smør, honning eller syltetøy på frokostbrødet.",
+  "Et kjeks- eller risengrynsspor leder fram til frokostbordet.",
+  "Gårsdagens kopper står stablet i en pyramide, og det henger en lapp på dem: «Jeg prøvde å rydde»."]]
+];
+
+const KEY = "rampenisse-v1";
+let uid = 0;
+const nid = () => "i" + Date.now().toString(36) + (uid++);
+
+function makeCat(ci){
+  const [emoji,name,items] = SEED[ci];
+  return {
+    id:"c"+ci, emoji, name, collapsed:false,
+    items: items.map(t=>({id:nid(), text:t, status:"open", custom:false}))
+  };
+}
+function seedState(){
+  return { filter:"all", cats: SEED.map((_,ci)=>makeCat(ci)) };
+}
+function load(){
+  try{ const s = localStorage.getItem(KEY); if(s){ const o = JSON.parse(s); if(o && o.cats){
+      // legg til nye startkategorier som ikke finnes fra før (bevarer avkrysninger og egne punkter)
+      SEED.forEach((_,ci)=>{ if(!o.cats.some(c=>c.id==="c"+ci)) o.cats.push(makeCat(ci)); });
+      return o;
+    } } }catch(e){}
+  return seedState();
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+
+let state = load();
+let lastDeleted = null, toastTimer = null;
+
+const $ = s => document.querySelector(s);
+const app = $("#app");
+
+function esc(s){ return s.replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+
+function render(){
+  // fremdrift
+  let total=0, done=0, na=0;
+  state.cats.forEach(c=>c.items.forEach(i=>{ total++; if(i.status==="done") done++; if(i.status==="na") na++; }));
+  const relevant = total - na;
+  $("#barFill").style.width = (relevant ? done/relevant*100 : 0) + "%";
+  $("#progText").textContent = `${done} av ${relevant} gjort` + (na ? ` · ${na} uaktuelle` : "");
+  document.querySelectorAll("#filters button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.f===state.filter));
+
+  app.innerHTML = state.cats.map(c=>{
+    const visible = c.items.filter(i=> state.filter==="all" || (state.filter==="fav" ? i.fav : i.status===state.filter));
+    const cDone = c.items.filter(i=>i.status==="done").length;
+    const cRel = c.items.filter(i=>i.status!=="na").length;
+    return `<section class="cat ${c.collapsed?"collapsed":""}" data-c="${c.id}">
+      <button class="cat-head" data-act="toggle" aria-expanded="${!c.collapsed}">
+        <span class="emoji">${c.emoji}</span><span class="name">${esc(c.name)}</span>
+        <span class="count">${cDone}/${cRel}</span><span class="chev">▾</span>
+      </button>
+      <div class="cat-body">
+        ${visible.length ? visible.map(i=>`
+          <div class="item ${i.status}" data-i="${i.id}">
+            <button class="star ${i.fav?"on":""}" data-act="fav" aria-label="Favoritt" aria-pressed="${!!i.fav}">${i.fav?"★":"☆"}</button>
+            <div class="text">${esc(i.text)}${i.custom?'<span class="custom-tag">egen</span>':""}</div>
+            <div class="acts">
+              <button data-act="done" class="${i.status==="done"?"on-done":""}" aria-label="Gjort" aria-pressed="${i.status==="done"}">✓</button>
+              <button data-act="na" class="${i.status==="na"?"on-na":""}" aria-label="Uaktuell" aria-pressed="${i.status==="na"}">⊘</button>
+              <button data-act="del" class="del" aria-label="Slett">🗑</button>
+            </div>
+          </div>`).join("") : `<div class="empty">${state.filter==="all"?"Ingen punkter ennå.":"Ingen punkter i dette filteret."}</div>`}
+        <form class="add" data-act="add">
+          <input type="text" placeholder="Legg til eget punkt …" maxlength="200" aria-label="Nytt punkt i ${esc(c.name)}" enterkeyhint="done">
+          <button type="submit">Legg til</button>
+        </form>
+      </div>
+    </section>`;
+  }).join("");
+}
+
+function findItem(cid, iid){
+  const c = state.cats.find(x=>x.id===cid);
+  return c ? {c, i:c.items.find(x=>x.id===iid)} : {};
+}
+
+app.addEventListener("click", e=>{
+  const btn = e.target.closest("button[data-act]");
+  if(!btn) return;
+  const cid = btn.closest(".cat").dataset.c;
+  const act = btn.dataset.act;
+  if(act==="toggle"){
+    const c = state.cats.find(x=>x.id===cid); c.collapsed = !c.collapsed;
+  } else {
+    const iid = btn.closest(".item").dataset.i;
+    const {c,i} = findItem(cid,iid);
+    if(!i) return;
+    if(act==="fav") i.fav = !i.fav;
+    else if(act==="done") i.status = i.status==="done" ? "open" : "done";
+    else if(act==="na") i.status = i.status==="na" ? "open" : "na";
+    else if(act==="del"){
+      const idx = c.items.indexOf(i);
+      c.items.splice(idx,1);
+      lastDeleted = {cid, item:i, idx};
+      showToast("Punkt slettet");
+    }
+  }
+  save(); render();
+});
+
+app.addEventListener("submit", e=>{
+  e.preventDefault();
+  const form = e.target.closest("form.add"); if(!form) return;
+  const text = form.querySelector("input").value.trim();
+  if(!text) return;
+  const c = state.cats.find(x=>x.id===form.closest(".cat").dataset.c);
+  c.items.push({id:nid(), text, status:"open", custom:true});
+  c.collapsed = false;
+  save(); render();
+});
+
+$("#filters").addEventListener("click", e=>{
+  const b = e.target.closest("button[data-f]"); if(!b) return;
+  state.filter = b.dataset.f; save(); render();
+});
+
+function showToast(msg){
+  $("#toastMsg").textContent = msg;
+  $("#toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>{ $("#toast").classList.remove("show"); lastDeleted=null; }, 5000);
+}
+$("#toastUndo").addEventListener("click", ()=>{
+  if(!lastDeleted) return;
+  const c = state.cats.find(x=>x.id===lastDeleted.cid);
+  if(c){ c.items.splice(Math.min(lastDeleted.idx, c.items.length), 0, lastDeleted.item); }
+  lastDeleted = null; $("#toast").classList.remove("show");
+  save(); render();
+});
+
+$("#resetBtn").addEventListener("click", ()=> $("#confirm").classList.add("show"));
+$("#cNo").addEventListener("click", ()=> $("#confirm").classList.remove("show"));
+$("#cYes").addEventListener("click", ()=>{
+  state = seedState(); save(); render(); $("#confirm").classList.remove("show");
+});
+
+render();
+</script>
+</body>
+</html>
