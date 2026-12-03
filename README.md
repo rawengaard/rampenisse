@@ -1,6 +1,6 @@
 # Rampenisse-streker
 
-Enkel mobil webapp med sjekkliste over rampenisse-streker. Kryss av «gjort» eller «uaktuell», merk favoritter, slett, og legg til egne punkter i hver kategori.
+Enkel mobil webapp med sjekkliste over rampenisse-streker og en adventskalender (1.–24. desember). Kryss av «gjort» eller «uaktuell», merk favoritter, legg til egne punkter, bruk en aktivitet i kalenderen, dra dagene opp og ned, og lås dagene du er sikker på.
 
 Alt ligger i én fil (`index.html`) uten avhengigheter eller byggesteg. Data lagres i nettleseren (localStorage) på hver enhet.
 

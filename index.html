@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Rampenisse-streker</title>
-<meta name="description" content="Sjekkliste med rampenisse-streker: kryss av, merk favoritter og legg til egne.">
+<meta name="description" content="Sjekkliste og kalender med rampenisse-streker: kryss av, merk favoritter, planlegg 1.–24. desember og lås dagene du er sikker på.">
 <meta name="theme-color" content="#b3261e">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Rampenisse">
@@ -12,15 +12,17 @@
 <style>
 :root{
   --bg:#fbf6ee; --card:#ffffff; --ink:#2b2220; --muted:#7a6c66; --line:#eadfd2;
-  --red:#b3261e; --green:#2e7d4f; --green-bg:#e4f3e9; --gray-bg:#efeae4; --accent:#b3261e;
+  --red:#b3261e; --green:#2e7d4f; --green-bg:#e4f3e9; --gray-bg:#efeae4;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{
   font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   background:var(--bg); color:var(--ink); line-height:1.35;
-  padding:0 0 calc(40px + env(safe-area-inset-bottom));
+  padding:0 0 calc(84px + env(safe-area-inset-bottom));
 }
+body.is-dragging{user-select:none;-webkit-user-select:none}
 header{
   position:sticky; top:0; z-index:10; background:var(--red); color:#fff;
   padding:calc(12px + env(safe-area-inset-top)) 16px 12px;
@@ -30,13 +32,16 @@ header h1{margin:0;font-size:20px;font-weight:700}
 .progress-row{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px}
 .bar{flex:1;height:8px;background:rgba(255,255,255,.3);border-radius:99px;overflow:hidden}
 .bar>i{display:block;height:100%;width:0;background:#fff;border-radius:99px;transition:width .3s}
+.hint{margin:8px 0 0;font-size:12px;opacity:.9}
 .filters{display:flex;gap:6px;margin-top:10px}
 .filters button{
-  flex:1;min-height:36px;border:0;border-radius:99px;font:inherit;font-size:12px;padding:0 4px;white-space:nowrap;font-weight:600;
+  flex:1;min-height:36px;border:0;border-radius:99px;font:inherit;font-size:12px;font-weight:600;padding:0 4px;white-space:nowrap;
   background:rgba(255,255,255,.18);color:#fff;
 }
 .filters button[aria-pressed="true"]{background:#fff;color:var(--red)}
 main{padding:12px;max-width:640px;margin:0 auto}
+
+/* Aktivitetsliste */
 .cat{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:12px;overflow:hidden}
 .cat-head{
   width:100%;display:flex;align-items:center;gap:10px;padding:14px;min-height:56px;
@@ -48,25 +53,26 @@ main{padding:12px;max-width:640px;margin:0 auto}
 .cat-head .chev{color:var(--muted);transition:transform .2s}
 .cat.collapsed .chev{transform:rotate(-90deg)}
 .cat.collapsed .cat-body{display:none}
-.item{
-  display:flex;align-items:center;gap:8px;padding:10px 10px 10px 14px;border-top:1px solid var(--line);
-}
-.star{width:36px;height:42px;border:0;background:none;font-size:24px;line-height:1;color:#cdbfb3;padding:0;flex-shrink:0;margin-left:-6px}
-.star.on{color:#e0a100}
-.item .text{flex:1;font-size:15px;min-width:0;overflow-wrap:anywhere}
+.item{padding:10px 12px 12px;border-top:1px solid var(--line)}
+.item .top{display:flex;align-items:flex-start;gap:4px}
+.item .text{flex:1;font-size:15px;min-width:0;overflow-wrap:anywhere;padding-top:9px}
 .item.done .text{text-decoration:line-through;color:var(--green)}
 .item.na .text{text-decoration:line-through;color:var(--muted)}
 .item.done{background:var(--green-bg)}
 .item.na{background:var(--gray-bg)}
 .item .custom-tag{font-size:10px;background:#fde8c8;color:#8a5200;border-radius:6px;padding:1px 5px;margin-left:6px;vertical-align:middle}
-.acts{display:flex;gap:4px;flex-shrink:0}
-.acts button{
-  width:40px;height:42px;border-radius:12px;border:1.5px solid var(--line);background:#fff;
-  font-size:18px;display:grid;place-items:center;color:var(--muted);padding:0;
+.star{width:36px;height:42px;border:0;background:none;font-size:24px;line-height:1;color:#cdbfb3;padding:0;flex-shrink:0;margin-left:-6px}
+.star.on{color:#e0a100}
+.acts{display:flex;gap:6px;margin-top:8px}
+.chip{
+  flex:1;min-height:40px;border-radius:12px;border:1.5px solid var(--line);background:#fff;
+  font:inherit;font-size:13px;font-weight:600;color:var(--ink);padding:0 4px;white-space:nowrap;
 }
-.acts button.on-done{background:var(--green);border-color:var(--green);color:#fff}
-.acts button.on-na{background:#7a6c66;border-color:#7a6c66;color:#fff}
-.acts .del{color:var(--red)}
+.chip.trash{flex:0 0 46px;color:var(--red);font-size:16px}
+.chip.planned{background:#fff3d6;border-color:#e0a100;color:#7a5200}
+.chip.on-done{background:var(--green);border-color:var(--green);color:#fff}
+.chip.on-na{background:#7a6c66;border-color:#7a6c66;color:#fff}
+.chip:disabled{opacity:.4}
 .add{display:flex;gap:8px;padding:10px 14px 14px;border-top:1px solid var(--line)}
 .add input{
   flex:1;min-width:0;min-height:44px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;
@@ -75,11 +81,56 @@ main{padding:12px;max-width:640px;margin:0 auto}
 .add button{
   min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--red);color:#fff;font:inherit;font-weight:600;
 }
-.empty{padding:14px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+.empty-msg{padding:14px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 footer{text-align:center;padding:8px 12px}
 footer button{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;text-decoration:underline;min-height:44px}
+
+/* Kalender */
+.days{display:flex;flex-direction:column;gap:8px}
+.day{
+  display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;
+  padding:10px 8px 10px 10px;min-height:68px;scroll-margin-top:150px;position:relative;
+}
+.date{width:44px;text-align:center;flex-shrink:0;line-height:1.1}
+.date b{display:block;font-size:22px}
+.date span{font-size:11px;color:var(--muted);text-transform:uppercase}
+.dbody{flex:1;min-width:0}
+.dtext{font-size:15px;overflow-wrap:anywhere}
+.cemoji{margin-right:6px}
+.dmeta{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:2px;font-size:12px}
+.dmeta em{font-style:normal;background:#fde8c8;color:#8a5200;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:600}
+.link{background:none;border:0;padding:6px 0;font:inherit;font-size:12px;color:var(--muted);text-decoration:underline;min-height:32px}
+.day.empty{background:transparent;border:1.5px dashed var(--line)}
+.dempty{color:var(--muted);font-size:14px}
+.day.today{border-color:var(--red);box-shadow:0 0 0 1px var(--red) inset}
+.day.past{opacity:.6}
+.day.locked{background:#fff8e6;border-color:#e8c76a}
+.day.flash{animation:flash 1.6s}
+@keyframes flash{0%,60%{background:#ffe9a8}}
+.dacts{display:flex;gap:4px;flex-shrink:0}
+.dacts button,.spacer{width:40px;height:44px}
+.dacts button{border-radius:12px;border:1.5px solid var(--line);background:#fff;font-size:18px;padding:0;color:var(--muted);display:grid;place-items:center}
+.dacts .lockbtn.on{background:#f5c542;border-color:#e0a100;color:var(--ink)}
+.grip{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;font-size:22px!important}
+.day.dragging{z-index:5;box-shadow:0 8px 24px rgba(0,0,0,.28);background:#fff;border-color:var(--red);opacity:1;cursor:grabbing}
+
+/* Tabbar og toast */
+.tabbar{
+  position:fixed;left:0;right:0;bottom:0;z-index:15;display:flex;background:#fff;border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.tabbar button{
+  flex:1;min-height:58px;border:0;background:none;font:inherit;font-size:12px;font-weight:600;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;
+}
+.tabbar button[aria-selected="true"]{color:var(--red)}
+.tabbar .ti{font-size:22px;line-height:1}
+.badge{
+  position:absolute;top:6px;left:calc(50% + 10px);background:var(--red);color:#fff;border-radius:99px;
+  font-size:11px;min-width:18px;height:18px;line-height:18px;padding:0 5px;text-align:center;font-weight:700;
+}
 #toast{
-  position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));max-width:616px;margin:0 auto;
+  position:fixed;left:12px;right:12px;bottom:calc(72px + env(safe-area-inset-bottom));max-width:616px;margin:0 auto;
   background:#2b2220;color:#fff;border-radius:12px;padding:12px 14px;display:none;align-items:center;gap:12px;z-index:20;
 }
 #toast.show{display:flex}
@@ -96,20 +147,38 @@ footer button{background:none;border:0;color:var(--muted);font:inherit;font-size
 </head>
 <body>
 <header>
-  <h1>🎅 Rampenisse-streker</h1>
-  <div class="progress-row"><div class="bar"><i id="barFill"></i></div><span id="progText"></span></div>
-  <div class="filters" id="filters">
-    <button data-f="all" aria-pressed="true">Alle</button>
-    <button data-f="fav" aria-pressed="false">★ Favoritter</button>
-    <button data-f="open" aria-pressed="false">Gjenstår</button>
-    <button data-f="done" aria-pressed="false">Gjort</button>
-    <button data-f="na" aria-pressed="false">Uaktuell</button>
+  <h1 id="headTitle">🎅 Rampenisse-streker</h1>
+  <div id="listHead">
+    <div class="progress-row"><div class="bar"><i id="barFill"></i></div><span id="progText"></span></div>
+    <div class="filters" id="filters">
+      <button data-f="all" aria-pressed="true">Alle</button>
+      <button data-f="fav" aria-pressed="false">★ Favoritter</button>
+      <button data-f="open" aria-pressed="false">Gjenstår</button>
+      <button data-f="done" aria-pressed="false">Gjort</button>
+      <button data-f="na" aria-pressed="false">Uaktuell</button>
+    </div>
+  </div>
+  <div id="calHead" hidden>
+    <div class="progress-row"><div class="bar"><i id="calBar"></i></div><span id="calText"></span></div>
+    <p class="hint">Dra i ≡ for å flytte. Trykk på hengelåsen for å låse en dag.</p>
   </div>
 </header>
-<main id="app"></main>
-<footer><button id="resetBtn">Nullstill alt til startlisten</button></footer>
-<div id="toast"><span id="toastMsg"></span><button id="toastUndo">Angre</button></div>
-<div id="confirm"><div class="box"><p>Dette sletter egne punkter og nullstiller all avkrysning. Er du sikker?</p><div class="row"><button id="cNo">Avbryt</button><button id="cYes" class="danger">Nullstill</button></div></div></div>
+
+<div id="listView">
+  <main id="app"></main>
+  <footer><button id="resetBtn">Nullstill alt til startlisten</button></footer>
+</div>
+<div id="calView" hidden>
+  <main><div class="days" id="calList"></div></main>
+</div>
+
+<nav class="tabbar" role="tablist" aria-label="Hovedmeny">
+  <button role="tab" data-tab="aktiviteter" aria-selected="true"><span class="ti">📋</span><span>Aktiviteter</span></button>
+  <button role="tab" data-tab="kalender" aria-selected="false"><span class="ti">📅</span><span>Kalender</span><b class="badge" id="calBadge" hidden>0</b></button>
+</nav>
+
+<div id="toast"><span id="toastMsg"></span><button id="toastUndo"></button></div>
+<div id="confirm"><div class="box"><p>Dette sletter egne punkter, tømmer kalenderen og nullstiller all avkrysning. Er du sikker?</p><div class="row"><button id="cNo">Avbryt</button><button id="cYes" class="danger">Nullstill</button></div></div></div>
 
 <script>
 const SEED = [
@@ -177,40 +246,88 @@ const SEED = [
   "Gårsdagens kopper står stablet i en pyramide, og det henger en lapp på dem: «Jeg prøvde å rydde»."]]
 ];
 
+
 const KEY = "rampenisse-v1";
+const DAYS = 24;
+const NOW = new Date();
+const TODAY = NOW.getMonth() === 11 ? NOW.getDate() : 0;   // dagens dato hvis vi er i desember
+const WD = ["søn","man","tir","ons","tor","fre","lør"];
 let uid = 0;
 const nid = () => "i" + Date.now().toString(36) + (uid++);
+const $ = s => document.querySelector(s);
+const listEl = $("#app"), calList = $("#calList"), listView = $("#listView"), calView = $("#calView");
 
+function emptyCal(){ return Array.from({length:DAYS}, ()=>({id:null, locked:false})); }
 function makeCat(ci){
   const [emoji,name,items] = SEED[ci];
-  return {
-    id:"c"+ci, emoji, name, collapsed:false,
-    items: items.map(t=>({id:nid(), text:t, status:"open", custom:false}))
-  };
+  return { id:"c"+ci, emoji, name, collapsed:false,
+    items: items.map(t=>({id:nid(), text:t, status:"open", custom:false})) };
 }
-function seedState(){
-  return { filter:"all", cats: SEED.map((_,ci)=>makeCat(ci)) };
+function seedState(){ return { filter:"all", cats: SEED.map((_,ci)=>makeCat(ci)), cal: emptyCal() }; }
+
+function normalizeCal(o){
+  const ids = new Set(); o.cats.forEach(c=>c.items.forEach(i=>ids.add(i.id)));
+  const src = Array.isArray(o.cal) ? o.cal : [], seen = new Set();
+  o.cal = Array.from({length:DAYS}, (_,d)=>{
+    const s = src[d];
+    if(s && s.id && ids.has(s.id) && !seen.has(s.id)){ seen.add(s.id); return {id:s.id, locked:!!s.locked}; }
+    return {id:null, locked:false};
+  });
 }
 function load(){
-  try{ const s = localStorage.getItem(KEY); if(s){ const o = JSON.parse(s); if(o && o.cats){
-      // legg til nye startkategorier som ikke finnes fra før (bevarer avkrysninger og egne punkter)
-      SEED.forEach((_,ci)=>{ if(!o.cats.some(c=>c.id==="c"+ci)) o.cats.push(makeCat(ci)); });
-      return o;
-    } } }catch(e){}
-  return seedState();
+  let o = null;
+  try{ const s = localStorage.getItem(KEY); if(s) o = JSON.parse(s); }catch(e){}
+  if(!o || !o.cats) return seedState();
+  // legg til nye startkategorier som ikke finnes fra før (bevarer avkrysninger og egne punkter)
+  SEED.forEach((_,ci)=>{ if(!o.cats.some(c=>c.id==="c"+ci)) o.cats.push(makeCat(ci)); });
+  normalizeCal(o);
+  return o;
 }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
 
 let state = load();
-let lastDeleted = null, toastTimer = null;
-
-const $ = s => document.querySelector(s);
-const app = $("#app");
+let tab = "aktiviteter", toastTimer = null, toastFn = null, drag = null;
+const scrollMem = {aktiviteter:0};
 
 function esc(s){ return s.replace(/[&<>"]/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
+function findItem(cid, iid){ const c = state.cats.find(x=>x.id===cid); return c ? {c, i:c.items.find(x=>x.id===iid)} : {}; }
+function findById(id){ for(const c of state.cats){ const i = c.items.find(x=>x.id===id); if(i) return {c,i}; } return null; }
+function dayOf(id){ return state.cal.findIndex(s=>s.id===id); }
+function firstFreeDay(){
+  const start = Math.max(0, TODAY-1);
+  for(let d=start; d<DAYS; d++) if(!state.cal[d].id) return d;
+  for(let d=0; d<Math.min(start,DAYS); d++) if(!state.cal[d].id) return d;
+  return -1;
+}
 
-function render(){
-  // fremdrift
+/* Flytt aktivitet fra én dag til en annen. Låste dager rører vi aldri;
+   de andre skyves ett steg for å gi plass. */
+function moveDay(from, to){
+  const cal = state.cal;
+  if(from===to || !cal[from].id || cal[from].locked || cal[to].locked) return false;
+  if(!cal[to].id){ cal[to] = cal[from]; cal[from] = {id:null, locked:false}; return true; }
+  const U = []; for(let d=0; d<DAYS; d++) if(!cal[d].locked) U.push(d);
+  const V = U.map(d=>cal[d]);
+  const [x] = V.splice(U.indexOf(from),1);
+  V.splice(U.indexOf(to),0,x);
+  U.forEach((d,k)=>{ cal[d] = V[k]; });
+  return true;
+}
+
+/* ---------- Toast ---------- */
+function showToast(msg, label, fn){
+  $("#toastMsg").textContent = msg;
+  const b = $("#toastUndo"); b.textContent = label || ""; b.hidden = !label;
+  toastFn = fn || null;
+  $("#toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(hideToast, 5000);
+}
+function hideToast(){ $("#toast").classList.remove("show"); toastFn = null; }
+$("#toastUndo").addEventListener("click", ()=>{ const f = toastFn; hideToast(); if(f) f(); });
+
+/* ---------- Aktivitetsliste ---------- */
+function renderList(){
   let total=0, done=0, na=0;
   state.cats.forEach(c=>c.items.forEach(i=>{ total++; if(i.status==="done") done++; if(i.status==="na") na++; }));
   const relevant = total - na;
@@ -218,7 +335,7 @@ function render(){
   $("#progText").textContent = `${done} av ${relevant} gjort` + (na ? ` · ${na} uaktuelle` : "");
   document.querySelectorAll("#filters button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.f===state.filter));
 
-  app.innerHTML = state.cats.map(c=>{
+  listEl.innerHTML = state.cats.map(c=>{
     const visible = c.items.filter(i=> state.filter==="all" || (state.filter==="fav" ? i.fav : i.status===state.filter));
     const cDone = c.items.filter(i=>i.status==="done").length;
     const cRel = c.items.filter(i=>i.status!=="na").length;
@@ -228,16 +345,20 @@ function render(){
         <span class="count">${cDone}/${cRel}</span><span class="chev">▾</span>
       </button>
       <div class="cat-body">
-        ${visible.length ? visible.map(i=>`
-          <div class="item ${i.status}" data-i="${i.id}">
-            <button class="star ${i.fav?"on":""}" data-act="fav" aria-label="Favoritt" aria-pressed="${!!i.fav}">${i.fav?"★":"☆"}</button>
-            <div class="text">${esc(i.text)}${i.custom?'<span class="custom-tag">egen</span>':""}</div>
-            <div class="acts">
-              <button data-act="done" class="${i.status==="done"?"on-done":""}" aria-label="Gjort" aria-pressed="${i.status==="done"}">✓</button>
-              <button data-act="na" class="${i.status==="na"?"on-na":""}" aria-label="Uaktuell" aria-pressed="${i.status==="na"}">⊘</button>
-              <button data-act="del" class="del" aria-label="Slett">🗑</button>
+        ${visible.length ? visible.map(i=>{
+          const d = dayOf(i.id);
+          return `<div class="item ${i.status}" data-i="${i.id}">
+            <div class="top">
+              <button class="star ${i.fav?"on":""}" data-act="fav" aria-label="Favoritt" aria-pressed="${!!i.fav}">${i.fav?"★":"☆"}</button>
+              <div class="text">${esc(i.text)}${i.custom?'<span class="custom-tag">egen</span>':""}</div>
             </div>
-          </div>`).join("") : `<div class="empty">${state.filter==="all"?"Ingen punkter ennå.":"Ingen punkter i dette filteret."}</div>`}
+            <div class="acts">
+              <button class="chip ${d>=0?"planned":""}" data-act="use" ${(d<0 && i.status==="na")?"disabled":""} aria-label="${d>=0?`Planlagt ${d+1}. desember, vis i kalender`:"Bruk i kalenderen"}">${d>=0?`📅 ${d+1}. des`:"📅 Bruk"}</button>
+              <button class="chip ${i.status==="done"?"on-done":""}" data-act="done" aria-pressed="${i.status==="done"}">✓ Gjort</button>
+              <button class="chip ${i.status==="na"?"on-na":""}" data-act="na" aria-pressed="${i.status==="na"}">⊘ Uaktuell</button>
+              <button class="chip trash" data-act="del" aria-label="Slett">🗑</button>
+            </div>
+          </div>`; }).join("") : `<div class="empty-msg">${state.filter==="all"?"Ingen punkter ennå.":"Ingen punkter i dette filteret."}</div>`}
         <form class="add" data-act="add">
           <input type="text" placeholder="Legg til eget punkt …" maxlength="200" aria-label="Nytt punkt i ${esc(c.name)}" enterkeyhint="done">
           <button type="submit">Legg til</button>
@@ -247,36 +368,46 @@ function render(){
   }).join("");
 }
 
-function findItem(cid, iid){
-  const c = state.cats.find(x=>x.id===cid);
-  return c ? {c, i:c.items.find(x=>x.id===iid)} : {};
+function useItem(i){
+  const d = dayOf(i.id);
+  if(d>=0){ showTab("kalender", d); return; }
+  const f = firstFreeDay();
+  if(f<0){ showToast("Kalenderen er full. Fjern en dag først."); return; }
+  state.cal[f] = {id:i.id, locked:false};
+  save(); renderAll();
+  showToast(`Lagt til ${f+1}. desember`, "Se kalender", ()=>showTab("kalender", f));
 }
 
-app.addEventListener("click", e=>{
+listEl.addEventListener("click", e=>{
   const btn = e.target.closest("button[data-act]");
   if(!btn) return;
-  const cid = btn.closest(".cat").dataset.c;
-  const act = btn.dataset.act;
+  const cid = btn.closest(".cat").dataset.c, act = btn.dataset.act;
   if(act==="toggle"){
     const c = state.cats.find(x=>x.id===cid); c.collapsed = !c.collapsed;
   } else {
-    const iid = btn.closest(".item").dataset.i;
-    const {c,i} = findItem(cid,iid);
+    const {c,i} = findItem(cid, btn.closest(".item").dataset.i);
     if(!i) return;
+    if(act==="use"){ useItem(i); return; }
     if(act==="fav") i.fav = !i.fav;
     else if(act==="done") i.status = i.status==="done" ? "open" : "done";
     else if(act==="na") i.status = i.status==="na" ? "open" : "na";
     else if(act==="del"){
-      const idx = c.items.indexOf(i);
+      const idx = c.items.indexOf(i), d = dayOf(i.id);
+      const calSnap = d>=0 ? {day:d, locked:state.cal[d].locked} : null;
       c.items.splice(idx,1);
-      lastDeleted = {cid, item:i, idx};
-      showToast("Punkt slettet");
+      if(d>=0) state.cal[d] = {id:null, locked:false};
+      showToast("Punkt slettet", "Angre", ()=>{
+        const cc = state.cats.find(x=>x.id===cid);
+        if(cc) cc.items.splice(Math.min(idx, cc.items.length), 0, i);
+        if(calSnap && !state.cal[calSnap.day].id) state.cal[calSnap.day] = {id:i.id, locked:calSnap.locked};
+        save(); renderAll();
+      });
     }
   }
-  save(); render();
+  save(); renderAll();
 });
 
-app.addEventListener("submit", e=>{
+listEl.addEventListener("submit", e=>{
   e.preventDefault();
   const form = e.target.closest("form.add"); if(!form) return;
   const text = form.querySelector("input").value.trim();
@@ -284,35 +415,184 @@ app.addEventListener("submit", e=>{
   const c = state.cats.find(x=>x.id===form.closest(".cat").dataset.c);
   c.items.push({id:nid(), text, status:"open", custom:true});
   c.collapsed = false;
-  save(); render();
+  save(); renderAll();
 });
 
 $("#filters").addEventListener("click", e=>{
   const b = e.target.closest("button[data-f]"); if(!b) return;
-  state.filter = b.dataset.f; save(); render();
-});
-
-function showToast(msg){
-  $("#toastMsg").textContent = msg;
-  $("#toast").classList.add("show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(()=>{ $("#toast").classList.remove("show"); lastDeleted=null; }, 5000);
-}
-$("#toastUndo").addEventListener("click", ()=>{
-  if(!lastDeleted) return;
-  const c = state.cats.find(x=>x.id===lastDeleted.cid);
-  if(c){ c.items.splice(Math.min(lastDeleted.idx, c.items.length), 0, lastDeleted.item); }
-  lastDeleted = null; $("#toast").classList.remove("show");
-  save(); render();
+  state.filter = b.dataset.f; save(); renderList();
 });
 
 $("#resetBtn").addEventListener("click", ()=> $("#confirm").classList.add("show"));
 $("#cNo").addEventListener("click", ()=> $("#confirm").classList.remove("show"));
 $("#cYes").addEventListener("click", ()=>{
-  state = seedState(); save(); render(); $("#confirm").classList.remove("show");
+  state = seedState(); save(); renderAll(); $("#confirm").classList.remove("show");
 });
 
-render();
+/* ---------- Kalender ---------- */
+function renderCalendar(){
+  const planned = state.cal.filter(s=>s.id).length, locked = state.cal.filter(s=>s.locked).length;
+  $("#calBar").style.width = (planned/DAYS*100) + "%";
+  $("#calText").textContent = `${planned} av ${DAYS} dager planlagt` + (locked ? ` · ${locked} låst` : "");
+  const badge = $("#calBadge"); badge.textContent = planned; badge.hidden = planned===0;
+
+  calList.innerHTML = state.cal.map((slot,d)=>{
+    const f = slot.id ? findById(slot.id) : null;
+    const wd = WD[new Date(NOW.getFullYear(), 11, d+1).getDay()];
+    const isToday = d+1===TODAY, past = TODAY>0 && d+1<TODAY;
+    const cls = ["day", f?"":"empty", slot.locked?"locked":"", isToday?"today":"", past?"past":""].join(" ");
+    const tags = (isToday?"<em>I dag</em>":"") + (d===23?"<em>Julaften</em>":"");
+    if(!f){
+      return `<div class="${cls}" data-day="${d}">
+        <div class="date"><b>${d+1}</b><span>${wd}</span></div>
+        <div class="dbody"><div class="dempty">Ledig dag</div>${tags?`<div class="dmeta">${tags}</div>`:""}</div>
+      </div>`;
+    }
+    return `<div class="${cls}" data-day="${d}">
+      <div class="date"><b>${d+1}</b><span>${wd}</span></div>
+      <div class="dbody">
+        <div class="dtext"><span class="cemoji">${f.c.emoji}</span>${esc(f.i.text)}</div>
+        <div class="dmeta">${tags}${slot.locked?"":`<button class="link" data-act="unplan">Fjern fra kalender</button>`}</div>
+      </div>
+      <div class="dacts">
+        <button class="lockbtn ${slot.locked?"on":""}" data-act="lock" aria-pressed="${slot.locked}" aria-label="${slot.locked?`Lås opp ${d+1}. desember`:`Lås ${d+1}. desember`}">${slot.locked?"🔒":"🔓"}</button>
+        ${slot.locked?'<span class="spacer"></span>':`<button class="grip" aria-label="Flytt ${d+1}. desember (pil opp/ned)">≡</button>`}
+      </div>
+    </div>`;
+  }).join("");
+}
+
+calList.addEventListener("click", e=>{
+  const b = e.target.closest("button[data-act]"); if(!b) return;
+  const d = +b.closest(".day").dataset.day, act = b.dataset.act;
+  if(act==="lock"){
+    if(state.cal[d].id) state.cal[d].locked = !state.cal[d].locked;
+    save(); renderCalendar();
+  } else if(act==="unplan"){
+    if(state.cal[d].locked) return;
+    const snap = state.cal[d];
+    state.cal[d] = {id:null, locked:false};
+    save(); renderAll();
+    showToast("Fjernet fra kalenderen", "Angre", ()=>{
+      if(!state.cal[d].id && dayOf(snap.id)<0){ state.cal[d] = snap; save(); renderAll(); }
+    });
+  }
+});
+
+/* Tastatur: pil opp/ned på ≡ flytter dagen */
+calList.addEventListener("keydown", e=>{
+  const g = e.target.closest(".grip");
+  if(!g || (e.key!=="ArrowUp" && e.key!=="ArrowDown")) return;
+  e.preventDefault();
+  const d = +g.closest(".day").dataset.day, step = e.key==="ArrowUp" ? -1 : 1;
+  let t = d + step;
+  while(t>=0 && t<DAYS && state.cal[t].locked) t += step;
+  if(t<0 || t>=DAYS) return;
+  if(moveDay(d,t)){
+    save(); renderAll();
+    const ng = calList.querySelector(`.day[data-day="${t}"] .grip`); if(ng) ng.focus();
+  }
+});
+
+/* ---------- Dra og slipp ---------- */
+calList.addEventListener("contextmenu", e=>{ if(e.target.closest(".grip")) e.preventDefault(); });
+calList.addEventListener("pointerdown", e=>{
+  const g = e.target.closest(".grip");
+  if(!g || drag) return;
+  if(e.pointerType==="mouse" && e.button!==0) return;
+  e.preventDefault();
+  drag = {day:+g.closest(".day").dataset.day, pid:e.pointerId, y:e.clientY};
+  document.body.classList.add("is-dragging");
+  try{ g.setPointerCapture(e.pointerId); }catch(_){}
+  window.addEventListener("pointermove", onMove, {passive:false});
+  window.addEventListener("pointerup", onUp);
+  window.addEventListener("pointercancel", onUp);
+  updateDrag();
+  requestAnimationFrame(autoScroll);
+});
+function onMove(e){
+  if(!drag || e.pointerId!==drag.pid) return;
+  e.preventDefault();
+  drag.y = e.clientY;
+  updateDrag();
+}
+function onUp(e){
+  if(!drag || e.pointerId!==drag.pid) return;
+  window.removeEventListener("pointermove", onMove);
+  window.removeEventListener("pointerup", onUp);
+  window.removeEventListener("pointercancel", onUp);
+  drag = null;
+  document.body.classList.remove("is-dragging");
+  save(); renderAll();
+}
+function updateDrag(){
+  if(!drag) return;
+  let rows = [...calList.querySelectorAll(".day")];
+  rows[drag.day].style.transform = "";
+  for(let k=0; k<rows.length; k++){
+    if(k===drag.day) continue;
+    const r = rows[k].getBoundingClientRect();
+    if(drag.y>=r.top && drag.y<r.bottom){
+      if(state.cal[k].locked) break;                    // låste dager hoppes over
+      const mid = r.top + r.height/2;
+      if((k>drag.day && drag.y>=mid) || (k<drag.day && drag.y<=mid)){
+        if(moveDay(drag.day, k)){
+          drag.day = k;
+          renderCalendar();
+          rows = [...calList.querySelectorAll(".day")];
+          const g = rows[k].querySelector(".grip");
+          try{ g.setPointerCapture(drag.pid); }catch(_){}
+        }
+      }
+      break;
+    }
+  }
+  const row = rows[drag.day];
+  row.classList.add("dragging");
+  const r = row.getBoundingClientRect();
+  row.style.transform = `translateY(${drag.y - (r.top + r.height/2)}px)`;
+}
+function autoScroll(){
+  if(!drag) return;
+  const top = $("header").getBoundingClientRect().bottom + 40;
+  const bot = $(".tabbar").getBoundingClientRect().top - 40;
+  let dy = 0;
+  if(drag.y<top) dy = -Math.min(16, 3 + (top-drag.y)/5);
+  else if(drag.y>bot) dy = Math.min(16, 3 + (drag.y-bot)/5);
+  if(dy){ const before = window.scrollY; window.scrollBy(0,dy); if(window.scrollY!==before) updateDrag(); }
+  requestAnimationFrame(autoScroll);
+}
+
+/* ---------- Faner ---------- */
+function showTab(name, flashDay){
+  if(tab==="aktiviteter") scrollMem.aktiviteter = window.scrollY;
+  tab = name;
+  const cal = name==="kalender";
+  listView.hidden = cal; calView.hidden = !cal;
+  $("#listHead").hidden = cal; $("#calHead").hidden = !cal;
+  $("#headTitle").textContent = cal ? "📅 Kalender" : "🎅 Rampenisse-streker";
+  document.querySelectorAll(".tabbar button").forEach(b=>b.setAttribute("aria-selected", b.dataset.tab===name));
+  try{ if(location.hash!=="#"+name) location.hash = name; }catch(e){}
+  if(cal){
+    const rows = calList.querySelectorAll(".day");
+    const t = flashDay!=null ? rows[flashDay] : (TODAY>=1 && TODAY<=DAYS ? rows[TODAY-1] : null);
+    if(t){
+      t.scrollIntoView({block: flashDay!=null ? "center" : "start"});
+      if(flashDay!=null){ t.classList.add("flash"); setTimeout(()=>t.classList.remove("flash"), 1700); }
+    } else window.scrollTo(0,0);
+  } else window.scrollTo(0, scrollMem.aktiviteter||0);
+}
+document.querySelector(".tabbar").addEventListener("click", e=>{
+  const b = e.target.closest("button[data-tab]"); if(b) showTab(b.dataset.tab);
+});
+window.addEventListener("hashchange", ()=>{
+  const h = location.hash.slice(1);
+  if((h==="kalender" || h==="aktiviteter") && h!==tab) showTab(h);
+});
+
+function renderAll(){ renderList(); renderCalendar(); }
+renderAll();
+try{ const h = location.hash.slice(1); if(h==="kalender") showTab("kalender"); }catch(e){}
 </script>
 </body>
 </html>
